@@ -4,7 +4,7 @@ import (
 	"net/http"
 
 	"inventory_management/handlers"
-
+	"inventory_management/middleware"
 	"github.com/gin-gonic/gin"
 )
 
@@ -16,9 +16,11 @@ func SetupRoutes(router *gin.Engine, handler *handlers.InventoryHandler) {
 		})
 	})
 
-	router.GET("/inventory", handler.GetAllItems)
-	router.GET("/inventory/:id", handler.GetItemByID)
-	router.POST("/inventory", handler.CreateItem)
-	router.PUT("/inventory/:id", handler.UpdateItem)
-	router.DELETE("/inventory/:id", handler.DeleteItem)
+	inventory := router.Group("/inventory")
+    inventory.Use(middleware.RateLimitMiddleware())
+	router.GET("", handler.GetAllItems)
+	router.GET("/:id", handler.GetItemByID)
+	router.POST("", handler.CreateItem)
+	router.PUT("/:id", handler.UpdateItem)
+	router.DELETE("/:id", handler.DeleteItem)
 }
