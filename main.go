@@ -6,6 +6,7 @@ import (
 	"github.com/google/uuid"
 	"gorm.io/driver/postgres"
 	"gorm.io/gorm"
+	"github.com/joho/godotenv"
 )
 
 // TODO: Create a struct for Item here
@@ -72,6 +73,11 @@ func seedDatabase() {
 }
 
 func main() {
+	err := godotenv.Load()
+	if err != nil {
+		log.Println("No .env file found; using system environment variables")
+	}
+	
 	initDatabase()
 	log.Println("Server successfully connected to the database and seeded data.")
 }
