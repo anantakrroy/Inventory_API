@@ -2,10 +2,10 @@ package handlers
 
 import (
 	"errors"
-	"net/http"
-	"strings"
-
 	"inventory_management/models"
+	"net/http"
+	"strconv"
+	"strings"
 
 	"github.com/gin-gonic/gin"
 	"github.com/google/uuid"
@@ -23,8 +23,38 @@ func NewInventoryHandler(db *gorm.DB) *InventoryHandler {
 func (h *InventoryHandler) GetAllItems(c *gin.Context) {
 	var items []models.Item
 
-	if err := h.DB.Find(&items).Error; err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to retrieve inventory items"})
+	// Read pagination parameters
+	limitStr := c.DefaultQuery("limit", "10")
+	offsetStr := c.DefaultQuery("offset", "0")
+
+	// Convert query parameters to integers
+	limit, err := strconv.Atoi(limitStr)
+	if err != nil || limit < 1 || limit > 100 {
+		c.JSON(http.StatusBadRequest, gin.H{
+			"error": "Limit must be an integer between 1 and 100",
+		})
+		return
+	}
+
+	offset, err := strconv.Atoi(offsetStr)
+	if err != nil || offset < 0 {
+		c.JSON(http.StatusBadRequest, gin.H{
+			"error": "Offset must be a non-negative integer",
+		})
+		return
+	}
+
+	// Apply pagination
+	result := h.DB.
+		Order("id ASC").
+		Limit(limit).
+		Offset(offset).
+		Find(&items)
+
+	if result.Error != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{
+			"error": "Failed to retrieve inventory items",
+		})
 		return
 	}
 
