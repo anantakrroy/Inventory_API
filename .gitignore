@@ -1,0 +1,19 @@
+# Environment variables and secrets
+.env
+.env.*
+!.env.example
+
+# Compiled binaries
+*.exe
+*.out
+*.test
+
+# Coverage reports
+coverage.out
+
+# Go vendor directory
+vendor/
+
+# IDE and OS files
+.idea/
+.DS_Store
