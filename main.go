@@ -2,14 +2,19 @@ package main
 
 import (
 	"log"
-
+	"os"
 	"github.com/google/uuid"
 	"gorm.io/driver/postgres"
 	"gorm.io/gorm"
 )
 
 // TODO: Create a struct for Item here
-
+type Item struct {
+    ID    string  `gorm:"type:uuid;primaryKey"`
+    Name  string  `gorm:"not null"`
+    Stock int     `gorm:"not null"`
+    Price float64 `gorm:"not null"`
+}
 
 var DB *gorm.DB
 
@@ -17,6 +22,10 @@ var DB *gorm.DB
 func initDatabase() {
 	var err error
 	// TODO: Add your PostgreSQL connection string here (dsn) to connect to your database
+	dsn := os.Getenv("DATABASE_URL")
+	if dsn == "" {
+    	log.Fatal("DATABASE_URL environment variable is not set")
+	}
 
 	DB, err = gorm.Open(postgres.Open(dsn), &gorm.Config{})
 	if err != nil {
