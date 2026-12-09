@@ -1,6 +1,7 @@
 package main
 
 import (
+	"errors"
 	"github.com/gin-gonic/gin"
 	"github.com/google/uuid"
 	"github.com/joho/godotenv"
@@ -9,6 +10,7 @@ import (
 	"log"
 	"net/http"
 	"os"
+	"strings"
 )
 
 // TODO: Create a struct for Item here
@@ -52,6 +54,192 @@ func getAllItems(c *gin.Context) {
 	}
 
 	c.JSON(http.StatusOK, items)
+}
+
+func getItemByID(c *gin.Context) {
+	id := c.Param("id")
+
+	// Validate UUID format
+	if _, err := uuid.Parse(id); err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{
+			"error": "Invalid item ID format",
+		})
+		return
+	}
+
+	var item Item
+
+	result := DB.First(&item, "id = ?", id)
+
+	if result.Error != nil {
+		if errors.Is(result.Error, gorm.ErrRecordNotFound) {
+			c.JSON(http.StatusNotFound, gin.H{
+				"error": "Inventory item not found",
+			})
+			return
+		}
+
+		c.JSON(http.StatusInternalServerError, gin.H{
+			"error": "Failed to retrieve inventory item",
+		})
+		return
+	}
+
+	c.JSON(http.StatusOK, item)
+}
+
+func createItem(c *gin.Context) {
+	var input struct {
+		Name  string  `json:"name"`
+		Stock int     `json:"stock"`
+		Price float64 `json:"price"`
+	}
+
+	if err := c.ShouldBindJSON(&input); err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{
+			"error": "Invalid JSON request",
+		})
+		return
+	}
+
+	input.Name = strings.TrimSpace(input.Name)
+
+	if input.Name == "" || input.Stock < 0 || input.Price < 0 {
+		c.JSON(http.StatusBadRequest, gin.H{
+			"error": "Name must not be empty, and stock and price must be non-negative",
+		})
+		return
+	}
+
+	item := Item{
+		ID:    uuid.New().String(),
+		Name:  input.Name,
+		Stock: input.Stock,
+		Price: input.Price,
+	}
+
+	result := DB.Create(&item)
+
+	if result.Error != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{
+			"error": "Failed to create inventory item",
+		})
+		return
+	}
+
+	c.JSON(http.StatusCreated, item)
+}
+
+func updateItem(c *gin.Context) {
+	id := c.Param("id")
+
+	if _, err := uuid.Parse(id); err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{
+			"error": "Invalid item ID format",
+		})
+		return
+	}
+
+	var item Item
+
+	result := DB.First(&item, "id = ?", id)
+
+	if result.Error != nil {
+		if errors.Is(result.Error, gorm.ErrRecordNotFound) {
+			c.JSON(http.StatusNotFound, gin.H{
+				"error": "Inventory item not found",
+			})
+			return
+		}
+
+		c.JSON(http.StatusInternalServerError, gin.H{
+			"error": "Failed to retrieve inventory item",
+		})
+		return
+	}
+
+	var input struct {
+		Name  string  `json:"name"`
+		Stock int     `json:"stock"`
+		Price float64 `json:"price"`
+	}
+
+	if err := c.ShouldBindJSON(&input); err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{
+			"error": "Invalid JSON request",
+		})
+		return
+	}
+
+	input.Name = strings.TrimSpace(input.Name)
+
+	if input.Name == "" || input.Stock < 0 || input.Price < 0 {
+		c.JSON(http.StatusBadRequest, gin.H{
+			"error": "Name must not be empty, and stock and price must be non-negative",
+		})
+		return
+	}
+
+	result = DB.Model(&item).Updates(map[string]interface{}{
+		"name":  input.Name,
+		"stock": input.Stock,
+		"price": input.Price,
+	})
+
+	if result.Error != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{
+			"error": "Failed to update inventory item",
+		})
+		return
+	}
+
+	item.Name = input.Name
+	item.Stock = input.Stock
+	item.Price = input.Price
+
+	c.JSON(http.StatusOK, item)
+}
+
+func deleteItem(c *gin.Context) {
+	id := c.Param("id")
+
+	if _, err := uuid.Parse(id); err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{
+			"error": "Invalid item ID format",
+		})
+		return
+	}
+
+	var item Item
+
+	result := DB.First(&item, "id = ?", id)
+
+	if result.Error != nil {
+		if errors.Is(result.Error, gorm.ErrRecordNotFound) {
+			c.JSON(http.StatusNotFound, gin.H{
+				"error": "Inventory item not found",
+			})
+			return
+		}
+
+		c.JSON(http.StatusInternalServerError, gin.H{
+			"error": "Failed to retrieve inventory item",
+		})
+		return
+	}
+
+	result = DB.Delete(&item)
+
+	if result.Error != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{
+			"error": "Failed to delete inventory item",
+		})
+		return
+	}
+
+	c.JSON(http.StatusOK, gin.H{
+		"message": "Inventory item deleted successfully",
+	})
 }
 
 // seedDatabase will seed the database with 20 default items
@@ -110,7 +298,20 @@ func main() {
 		})
 	})
 
+	// GET all items endpoint
 	router.GET("/inventory", getAllItems)
+
+	// GET item by ID endpoint
+	router.GET("/inventory/:id", getItemByID)
+
+	// Create a new item in inventory endpoint
+	router.POST("/inventory", createItem)
+
+	// Update item endpoint
+	router.PUT("/inventory/:id", updateItem)
+
+	// DELETE item from inventory endpoint
+	router.DELETE("/inventory/:id", deleteItem)
 
 	// Start HTTP server
 	log.Println("Starting server on port 8080")
