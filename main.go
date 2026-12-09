@@ -1,20 +1,22 @@
 package main
 
 import (
-	"log"
-	"os"
+	"github.com/gin-gonic/gin"
 	"github.com/google/uuid"
+	"github.com/joho/godotenv"
 	"gorm.io/driver/postgres"
 	"gorm.io/gorm"
-	"github.com/joho/godotenv"
+	"log"
+	"net/http"
+	"os"
 )
 
 // TODO: Create a struct for Item here
 type Item struct {
-    ID    string  `gorm:"type:uuid;primaryKey"`
-    Name  string  `gorm:"not null"`
-    Stock int     `gorm:"not null"`
-    Price float64 `gorm:"not null"`
+	ID    string  `gorm:"type:uuid;primaryKey"`
+	Name  string  `gorm:"not null"`
+	Stock int     `gorm:"not null"`
+	Price float64 `gorm:"not null"`
 }
 
 var DB *gorm.DB
@@ -25,7 +27,7 @@ func initDatabase() {
 	// TODO: Add your PostgreSQL connection string here (dsn) to connect to your database
 	dsn := os.Getenv("DATABASE_URL")
 	if dsn == "" {
-    	log.Fatal("DATABASE_URL environment variable is not set")
+		log.Fatal("DATABASE_URL environment variable is not set")
 	}
 
 	DB, err = gorm.Open(postgres.Open(dsn), &gorm.Config{})
@@ -35,6 +37,21 @@ func initDatabase() {
 
 	DB.AutoMigrate(&Item{})
 	seedDatabase()
+}
+
+func getAllItems(c *gin.Context) {
+	var items []Item
+
+	result := DB.Find(&items)
+
+	if result.Error != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{
+			"error": "Failed to retrieve inventory items",
+		})
+		return
+	}
+
+	c.JSON(http.StatusOK, items)
 }
 
 // seedDatabase will seed the database with 20 default items
@@ -73,11 +90,32 @@ func seedDatabase() {
 }
 
 func main() {
+	// Load environment variables from .env
 	err := godotenv.Load()
 	if err != nil {
-		log.Println("No .env file found; using system environment variables")
+		log.Println("No .env file found, using system environment variables")
 	}
-	
+
+	// Initialize PostgreSQL connection
 	initDatabase()
-	log.Println("Server successfully connected to the database and seeded data.")
+
+	// Create Gin router
+	router := gin.Default()
+
+	// Health-check endpoint
+	router.GET("/health", func(c *gin.Context) {
+		c.JSON(http.StatusOK, gin.H{
+			"status":  "OK",
+			"message": "Inventory API running",
+		})
+	})
+
+	router.GET("/inventory", getAllItems)
+
+	// Start HTTP server
+	log.Println("Starting server on port 8080")
+
+	if err := router.Run(":8080"); err != nil {
+		log.Fatal("Failed to start server:", err)
+	}
 }
