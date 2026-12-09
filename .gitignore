@@ -17,3 +17,6 @@ vendor/
 # IDE and OS files
 .idea/
 .DS_Store
+
+# Compiled application
+/inventory_management
