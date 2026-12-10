@@ -1,0 +1,231 @@
+basePath: /
+definitions:
+  models.ErrorResponse:
+    properties:
+      error:
+        example: Inventory item not found
+        type: string
+    type: object
+  models.Item:
+    properties:
+      id:
+        type: string
+      name:
+        type: string
+      price:
+        type: number
+      stock:
+        type: integer
+    type: object
+  models.ItemRequest:
+    properties:
+      name:
+        example: Wireless Mouse
+        type: string
+      price:
+        example: 799.5
+        type: number
+      stock:
+        example: 30
+        type: integer
+    type: object
+host: localhost:8080
+info:
+  contact: {}
+  description: |-
+    REST API for managing inventory items.
+    Supports creating, retrieving, updating, deleting, filtering and sorting inventory.
+  title: Inventory Management API
+  version: "1.0"
+paths:
+  /inventory:
+    get:
+      description: Retrieve inventory items with pagination, filtering and sorting.
+      parameters:
+      - default: 10
+        description: Maximum number of items (1-100)
+        in: query
+        name: limit
+        type: integer
+      - default: 0
+        description: Number of items to skip
+        in: query
+        name: offset
+        type: integer
+      - description: Minimum stock quantity
+        in: query
+        name: min_stock
+        type: integer
+      - description: Search items by name
+        in: query
+        name: name
+        type: string
+      - description: Field to sort by
+        enum:
+        - name
+        - stock
+        - price
+        - id
+        in: query
+        name: sort_by
+        type: string
+      - description: Sort direction
+        enum:
+        - asc
+        - desc
+        in: query
+        name: order
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            items:
+              $ref: '#/definitions/models.Item'
+            type: array
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/models.ErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/models.ErrorResponse'
+      summary: Get all inventory items
+      tags:
+      - Inventory
+    post:
+      consumes:
+      - application/json
+      description: Add a new item to the inventory. The server generates its UUID.
+      parameters:
+      - description: Inventory item details
+        in: body
+        name: item
+        required: true
+        schema:
+          $ref: '#/definitions/models.ItemRequest'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/models.Item'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/models.ErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/models.ErrorResponse'
+      summary: Create inventory item
+      tags:
+      - Inventory
+  /inventory/{id}:
+    delete:
+      description: Delete an existing inventory item using its UUID.
+      parameters:
+      - description: Inventory item UUID
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/models.ErrorResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/models.ErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/models.ErrorResponse'
+      summary: Delete inventory item
+      tags:
+      - Inventory
+    get:
+      description: Retrieve a single inventory item using its unique ID.
+      parameters:
+      - description: Inventory item UUID
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/models.Item'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/models.ErrorResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/models.ErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/models.ErrorResponse'
+      summary: Get inventory item by ID
+      tags:
+      - Inventory
+    put:
+      consumes:
+      - application/json
+      description: Replace the editable fields of an existing inventory item.
+      parameters:
+      - description: Inventory item UUID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Updated inventory item details
+        in: body
+        name: item
+        required: true
+        schema:
+          $ref: '#/definitions/models.ItemRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/models.Item'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/models.ErrorResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/models.ErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/models.ErrorResponse'
+      summary: Update inventory item
+      tags:
+      - Inventory
+schemes:
+- http
+swagger: "2.0"

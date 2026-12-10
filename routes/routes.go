@@ -3,9 +3,9 @@ package routes
 import (
 	"net/http"
 
+	"github.com/gin-gonic/gin"
 	"inventory_management/handlers"
 	"inventory_management/middleware"
-	"github.com/gin-gonic/gin"
 )
 
 func SetupRoutes(router *gin.Engine, handler *handlers.InventoryHandler) {
@@ -17,7 +17,7 @@ func SetupRoutes(router *gin.Engine, handler *handlers.InventoryHandler) {
 	})
 
 	inventory := router.Group("/inventory")
-    inventory.Use(middleware.RateLimitMiddleware())
+	inventory.Use(middleware.RateLimitMiddleware())
 	inventory.GET("", handler.GetAllItems)
 	inventory.GET("/:id", handler.GetItemByID)
 	inventory.POST("", handler.CreateItem)
