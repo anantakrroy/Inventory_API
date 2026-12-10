@@ -18,9 +18,9 @@ func SetupRoutes(router *gin.Engine, handler *handlers.InventoryHandler) {
 
 	inventory := router.Group("/inventory")
     inventory.Use(middleware.RateLimitMiddleware())
-	router.GET("", handler.GetAllItems)
-	router.GET("/:id", handler.GetItemByID)
-	router.POST("", handler.CreateItem)
-	router.PUT("/:id", handler.UpdateItem)
-	router.DELETE("/:id", handler.DeleteItem)
+	inventory.GET("", handler.GetAllItems)
+	inventory.GET("/:id", handler.GetItemByID)
+	inventory.POST("", handler.CreateItem)
+	inventory.PUT("/:id", handler.UpdateItem)
+	inventory.DELETE("/:id", handler.DeleteItem)
 }
