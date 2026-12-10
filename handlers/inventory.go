@@ -27,11 +27,9 @@ func (h *InventoryHandler) GetAllItems(c *gin.Context) {
     // the database query
     query := h.DB.Model(&models.Item{})
 
-    /////////////////////////////
     // FILTERING
-    ////////////////////////////
-
     // Filter by minimum stock
+	
     minStockStr := c.Query("min_stock")
 
     if minStockStr != "" {
@@ -54,9 +52,7 @@ func (h *InventoryHandler) GetAllItems(c *gin.Context) {
         query = query.Where("name ILIKE ?", "%"+name+"%")
     }
 
-   	/////////////////////////////
     // SORTING
-    ////////////////////////////
 
     sortBy := c.DefaultQuery("sort_by", "id")
     sortOrder := strings.ToLower(c.DefaultQuery("order", "asc"))
@@ -85,9 +81,7 @@ func (h *InventoryHandler) GetAllItems(c *gin.Context) {
 
     query = query.Order(sortBy + " " + sortOrder)
 
-    /////////////////////////////
     // PAGINATION
-    ////////////////////////////
 
     limitStr := c.DefaultQuery("limit", "10")
     offsetStr := c.DefaultQuery("offset", "0")

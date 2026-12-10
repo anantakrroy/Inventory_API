@@ -58,7 +58,7 @@ func RateLimitMiddleware() gin.HandlerFunc {
             c.Header("Retry-After", "1")
 
             c.JSON(http.StatusTooManyRequests, gin.H{
-                "error": "Rate limit exceeded. Please try again later.",
+                "error": "Rate limit exceeded - Too many requests ! Please try again.",
             })
 
             c.Abort()
